@@ -1,0 +1,35 @@
+name: Web
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/main.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the source
+        run: unzip -q m2emu-web-src.zip
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+
+      - name: Build
+        run: make -C port web WEB_SINGLE=-sSINGLE_FILE=1 -j"$(nproc)"
+
+      - name: Publish m2emu.html as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp port/build-web/m2emu.html m2emu.html
+          gh release create "web-${{ github.run_number }}" m2emu.html \
+            --title "Web build ${{ github.run_number }}" \
+            --notes "Download m2emu.html and open it in Chrome. ROMs are not included."
